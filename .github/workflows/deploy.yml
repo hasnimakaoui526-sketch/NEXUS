@@ -19,5 +19,5 @@ jobs:
         uses: cloudflare/wrangler-action@v3
         with:
           apiToken: ${{ secrets.CF_API_TOKEN }}
-          accountId: ${{ secrets.CF_ACCOUNT_ID }}
+          accountId: 73dfa1ace7f7f1a8e85e8a95d87b1be4
           command: pages deploy . --project-name=nexus-control-center --branch=main
