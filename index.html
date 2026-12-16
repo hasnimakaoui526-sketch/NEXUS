@@ -3,87 +3,58 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#080909"><title>NEXUS ELITE</title>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@300;400;500;600;700&family=Manrope:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#080909;--gold:#c7a66a;--gold2:#f0dcae;--white:#f2eee5;--muted:#858078;--line:#ffffff19}
-*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--white);font-family:Alexandria,sans-serif}button{font:inherit;cursor:pointer}a{color:inherit;text-decoration:none}
-.app{height:100svh;min-height:620px;display:grid;grid-template-rows:64px 205px 58px minmax(0,1fr) 42px;padding:0 clamp(17px,4.2vw,64px);max-width:1700px;margin:auto;position:relative;isolation:isolate}
-.app:before{content:"";position:fixed;z-index:-2;inset:0;background:radial-gradient(ellipse at 77% 25%,#9b76351b,transparent 35%),radial-gradient(ellipse at 7% 90%,#38453816,transparent 35%),#080909}
-.app:after{content:"";position:fixed;z-index:-1;inset:0;pointer-events:none;opacity:.12;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.22'/%3E%3C/svg%3E")}
-.header{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line)}
-.brand{font:800 20px Manrope;letter-spacing:4px;color:#f1e6cc}.brand span{color:var(--gold)}
-.header-center{font:500 9px Manrope;letter-spacing:2px;color:#8e887b}
-.header-action{border:1px solid #c7a66a66;background:#c7a66a0d;color:#dfc58f;padding:9px 15px;font-size:9px}
-.hero{display:flex;align-items:center;justify-content:space-between;position:relative;overflow:hidden;border-bottom:1px solid var(--line)}
-.hero-copy{position:relative;z-index:2}.eyebrow{font:600 9px Manrope;letter-spacing:3px;color:var(--gold);margin-bottom:14px}
-h1{font-size:clamp(34px,4.7vw,63px);font-weight:400;letter-spacing:-2px;line-height:1.24;margin:0}
-h1 span{color:var(--gold2)}
-.sub{font-size:10px;color:#918b80;margin-top:12px}
-.hero-art{height:190px;width:42%;max-width:500px;position:relative;display:grid;place-items:center;perspective:800px}
-.halo{position:absolute;width:230px;height:170px;background:radial-gradient(ellipse,#c39a532e,transparent 70%);filter:blur(9px)}
-.orbit{position:absolute;width:180px;height:180px;border:1px solid #d9bd8259;border-radius:50%;transform:rotateX(69deg) rotateZ(-25deg);box-shadow:0 0 40px #c9a96e13;animation:orbit 24s linear infinite}
-.orbit:before{content:"";position:absolute;inset:17px;border:1px dashed #d9bd824d;border-radius:50%}
-.core{width:106px;height:106px;border-radius:50%;position:relative;background:radial-gradient(circle at 31% 25%,#f6e4ba 0,#b18a4b 8%,#342819 37%,#080909 72%);box-shadow:inset -15px -20px 30px #000,0 0 40px #c9a96e47;transform:rotateY(-20deg);animation:float 6s ease-in-out infinite}
-.core:after{content:"N";position:absolute;inset:0;display:grid;place-items:center;font:300 55px Manrope;color:#f0dcae;text-shadow:0 0 25px #eed49a}
-.hero-code{position:absolute;bottom:12px;left:0;font:8px Manrope;letter-spacing:3px;color:#716a5e}
-@keyframes orbit{to{transform:rotateX(69deg) rotateZ(335deg)}}@keyframes float{50%{transform:translateY(-8px) rotateY(-8deg)}}
-.toolbar{display:flex;align-items:center;justify-content:space-between;gap:18px}
-.collection-title{font-size:12px;font-weight:500;white-space:nowrap}.collection-title small{display:block;font:8px Manrope;letter-spacing:2px;color:#8f8062;margin-top:4px}
-.filters{display:flex;align-items:center;gap:6px;overflow-x:auto;scrollbar-width:none}.filters::-webkit-scrollbar{display:none}
-.filter{white-space:nowrap;background:transparent;border:1px solid #ffffff20;color:#a49e91;padding:8px 13px;font-size:8px;transition:.2s}.filter.active,.filter:hover{color:#ead7ac;border-color:#c7a66a;background:#c7a66a12}
-.rail-wrap{min-height:0;position:relative;padding:5px 0 12px}
-.rail{height:100%;display:flex;gap:14px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:thin;scrollbar-color:#806a45 transparent;padding:4px 1px 12px}
-.rail::-webkit-scrollbar{height:4px}.rail::-webkit-scrollbar-thumb{background:#806a45;border-radius:8px}.rail::-webkit-scrollbar-track{background:#ffffff0b}
-.card{flex:0 0 clamp(220px,23vw,292px);height:100%;max-height:430px;min-height:260px;scroll-snap-align:start;border:1px solid #ffffff1b;background:linear-gradient(155deg,#171713,#0d0e0d 70%);position:relative;overflow:hidden;display:flex;flex-direction:column;transition:transform .25s,border-color .25s,box-shadow .25s}
-.card:hover{transform:translateY(-4px);border-color:#c7a66a9c;box-shadow:0 15px 35px #0009}
-.visual{flex:1;min-height:0;position:relative;overflow:hidden;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 72%,var(--tone),transparent 64%),linear-gradient(145deg,#1b1b17,#090a09 78%)}
-.visual:before{content:"";position:absolute;width:72%;aspect-ratio:1;border:1px solid #ffffff29;border-radius:50%;box-shadow:inset 0 0 35px #c9a96e10,0 0 45px #c9a96e0d}
-.visual:after{content:"";position:absolute;width:94%;height:34%;border:1px solid var(--edge);border-radius:50%;transform:rotate(-34deg);box-shadow:0 0 20px var(--edge)}
-.glyph{position:relative;z-index:1;font:300 clamp(70px,8vw,100px) Manrope;color:var(--tint);text-shadow:0 0 35px var(--edge);transform:translateY(-2px)}
-.index{position:absolute;top:13px;right:14px;font:8px Manrope;letter-spacing:2px;color:#e1d1ad;z-index:2}
-.kind{position:absolute;bottom:13px;left:14px;font:8px Manrope;letter-spacing:2px;color:#c9b78f;z-index:2}
-.card-info{padding:14px 16px 15px;flex:0 0 auto;background:#10110f}
-.card-title{font-size:14px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.card-bottom{display:flex;align-items:center;justify-content:space-between;margin-top:10px}
-.card-bottom span{font:8px Manrope;letter-spacing:1px;color:#887b60}
-.open{border:0;background:none;color:#e6d2a4;font-size:9px;padding:4px 0}.open:hover{color:#fff}
-.empty{display:none;color:#aaa;text-align:center;padding:40px}
-.footer{display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--line);font:8px Manrope;letter-spacing:1.5px;color:#746f65}
-.footer strong{font-size:10px;color:#c7a66a;letter-spacing:3px}.hint{color:#9d8964}
-.modal{display:none;position:fixed;inset:0;z-index:10;background:#000c;backdrop-filter:blur(12px);align-items:center;justify-content:center;padding:20px}.modal.show{display:flex}
-.modal-box{width:min(420px,100%);background:#13130f;border:1px solid #c7a66a77;padding:26px;box-shadow:0 25px 80px #000}
-.modal-head{display:flex;justify-content:space-between;align-items:center}.modal-head span{font:9px Manrope;letter-spacing:2px;color:#c7a66a}
-.close{width:32px;height:32px;border:1px solid #ffffff2a;background:none;color:white;font-size:18px}
-.modal-box h2{font-size:22px;font-weight:400;margin:20px 0 8px}.modal-box p{font-size:11px;color:#aaa295;line-height:2.1;margin:0}.modal-type{display:inline-block;margin-top:17px;border:1px solid #c7a66a65;padding:7px 10px;color:#d8c395;font:8px Manrope;letter-spacing:1px}
-@media(max-width:650px){
-.app{grid-template-rows:57px 168px 55px minmax(0,1fr) 38px;padding:0 13px;min-height:580px}
-.brand{font-size:17px;letter-spacing:3px}.header-center{font-size:7px;letter-spacing:1px}.header-action{padding:8px 10px;font-size:8px}
-.hero{gap:2px}.eyebrow{font-size:7px;margin-bottom:9px;letter-spacing:2px}h1{font-size:clamp(31px,8vw,42px);letter-spacing:-1px}.sub{font-size:9px;margin-top:8px}.hero-art{width:40%;height:150px}.halo{width:150px;height:130px}.orbit{width:130px;height:130px}.core{width:76px;height:76px}.core:after{font-size:40px}.hero-code{font-size:6px;letter-spacing:1px;bottom:7px}
-.toolbar{gap:8px}.collection-title{font-size:10px}.collection-title small{font-size:6px}.filters{max-width:72%;gap:4px}.filter{padding:7px 9px;font-size:7px}
-.rail{gap:10px;padding-bottom:10px}.card{flex-basis:min(68vw,255px);min-height:245px}.card-info{padding:12px}.card-title{font-size:13px}.glyph{font-size:76px}
-.footer{font-size:7px;letter-spacing:.5px}.footer strong{font-size:9px;letter-spacing:2px}
+:root{--gold:#d1b477;--gold-light:#f1dfb7;--bg:#080909;--line:#c9aa7040}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--bg);color:#f3eee3;font-family:Alexandria,sans-serif}
+body{background:radial-gradient(ellipse at 50% 0%,#a783401c,transparent 42%),radial-gradient(ellipse at 50% 100%,#6d54231b,transparent 42%),#080909}
+.shell{height:100svh;min-height:520px;width:min(1180px,100%);margin:auto;padding:0 26px;display:grid;grid-template-rows:76px minmax(0,1fr);position:relative}
+header{display:flex;align-items:center;justify-content:center;border-bottom:1px solid #ffffff16;position:relative}
+.brand{font:800 21px Manrope;letter-spacing:5px;color:#f1e6cd}.brand span{color:var(--gold)}
+.brand:after{content:"";display:block;width:34px;height:1px;background:var(--gold);margin:7px auto 0;box-shadow:0 0 12px #d1b477}
+.grid{min-height:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:17px;padding:25px 0 29px}
+.tile{min-width:0;position:relative;overflow:hidden;border:1px solid #c9aa7033;border-radius:3px;background:linear-gradient(145deg,#171714 0%,#0d0e0d 58%,#11100d 100%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:17px;isolation:isolate;transition:border-color .3s,transform .3s,box-shadow .3s}
+.tile:before{content:"";position:absolute;z-index:-1;width:180px;height:180px;border-radius:50%;background:radial-gradient(circle,#d0ad6820,transparent 68%);opacity:.65;transition:transform .5s,opacity .5s}
+.tile:after{content:"";position:absolute;inset:8px;border:1px solid #ffffff08;pointer-events:none}
+.tile:hover{border-color:#d1b477aa;transform:translateY(-3px);box-shadow:0 14px 45px #0009, inset 0 0 30px #c9a96e0c}
+.tile:hover:before{transform:scale(1.5);opacity:1}
+.icon-wrap{width:clamp(58px,7vw,86px);height:clamp(58px,7vw,86px);display:grid;place-items:center;color:var(--gold-light);filter:drop-shadow(0 0 13px #d1b47735)}
+svg{width:100%;height:100%;overflow:visible}
+svg path,svg circle,svg rect,svg line,svg polyline,svg polygon,svg ellipse{stroke:currentColor;stroke-width:1.35;stroke-linecap:round;stroke-linejoin:round;fill:none}
+svg .fill{fill:currentColor;stroke:none;opacity:.12}
+.tile h2{margin:0;text-align:center;font-size:clamp(12px,1.4vw,16px);font-weight:500;letter-spacing:.15px;color:#e9dfca}
+.tile .en{font:600 8px Manrope;letter-spacing:2px;color:#9c855b;margin-top:-11px}
+.tile:last-child{grid-column:auto}
+@media(max-width:700px){
+.shell{padding:0 13px;grid-template-rows:65px minmax(0,1fr)}
+.grid{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(4,minmax(0,1fr));gap:10px;padding:13px 0 15px}
+.tile{gap:12px}.icon-wrap{width:clamp(55px,15vw,76px);height:clamp(55px,15vw,76px)}
+.tile h2{font-size:clamp(11px,3.1vw,14px)}.tile .en{font-size:7px;letter-spacing:1.5px}
+.tile:last-child{grid-column:1/-1;width:calc(50% - 5px);justify-self:center}
 }
-@media(max-height:700px){.app{grid-template-rows:55px 145px 52px minmax(0,1fr) 34px}.hero-art{height:135px}.stage{height:100%}.card{min-height:210px}.core{width:82px;height:82px}.orbit{width:145px;height:145px}}
-@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
-</style></head><body>
-<div class="app">
-<header class="header"><a class="brand" href="#">NEXUS<span>.</span></a><div class="header-center">THE DIGITAL STORE</div><button class="header-action" onclick="document.querySelector('.rail').scrollTo({left:0,behavior:'smooth'})">المجموعة كاملة</button></header>
-<section class="hero"><div class="hero-copy"><div class="eyebrow">NEXUS ELITE COLLECTION</div><h1>عالمك الرقمي،<br><span>في مكان واحد.</span></h1><div class="sub">اكتشف مشاريع NEXUS المختارة.</div></div><div class="hero-art"><div class="halo"></div><div class="orbit"></div><div class="core"></div><div class="hero-code">EST. 2026 — DIGITAL ATELIER</div></div></section>
-<div class="toolbar"><div class="collection-title">المتجر<small>07 PROJECTS</small></div><div class="filters"><button class="filter active" data-filter="all">الكل</button><button class="filter" data-filter="social">اجتماعي</button><button class="filter" data-filter="business">أعمال</button><button class="filter" data-filter="tech">تقنية</button></div></div>
-<section class="rail-wrap"><div class="rail" id="rail">
-<article class="card" data-cat="social"><div class="visual" style="--tone:#65765366;--tint:#d9e5b5;--edge:#b5d18c66"><span class="index">01 / 07</span><span class="glyph">و</span><span class="kind">SOCIAL</span></div><div class="card-info"><div class="card-title">وَتِين · WATIN</div><div class="card-bottom"><span>COMMUNITY</span><button class="open" data-id="watin">التفاصيل ←</button></div></div></article>
-<article class="card" data-cat="social"><div class="visual" style="--tone:#80603977;--tint:#f0d9a2;--edge:#d7b16d77"><span class="index">02 / 07</span><span class="glyph">✦</span><span class="kind">CHAT & COMMUNITY</span></div><div class="card-info"><div class="card-title">نَجْمَة · NEDJMA</div><div class="card-bottom"><span>CHAT</span><button class="open" data-id="nedjma">التفاصيل ←</button></div></div></article>
-<article class="card" data-cat="social"><div class="visual" style="--tone:#3f716577;--tint:#b6e2d2;--edge:#90d1bd77"><span class="index">03 / 07</span><span class="glyph">ل</span><span class="kind">MESSAGING</span></div><div class="card-info"><div class="card-title">لَمّة · LAMMA</div><div class="card-bottom"><span>COMMUNITY</span><button class="open" data-id="lamma">التفاصيل ←</button></div></div></article>
-<article class="card" data-cat="business"><div class="visual" style="--tone:#465d7b77;--tint:#c8dafa;--edge:#91b6e477"><span class="index">04 / 07</span><span class="glyph">M</span><span class="kind">RETAIL & SERVICE</span></div><div class="card-info"><div class="card-title">MAAYOUF PHONE</div><div class="card-bottom"><span>COMMERCE</span><button class="open" data-id="maayouf">التفاصيل ←</button></div></div></article>
-<article class="card" data-cat="business"><div class="visual" style="--tone:#7a603c77;--tint:#f0d9ad;--edge:#d7b67877"><span class="index">05 / 07</span><span class="glyph">A</span><span class="kind">TECHNOLOGY GROUP</span></div><div class="card-info"><div class="card-title">ADALOV</div><div class="card-bottom"><span>TECH BUSINESS</span><button class="open" data-id="adalov">التفاصيل ←</button></div></div></article>
-<article class="card" data-cat="tech"><div class="visual" style="--tone:#365f7977;--tint:#b9dced;--edge:#92c5df77"><span class="index">06 / 07</span><span class="glyph">B</span><span class="kind">BLOCKCHAIN</span></div><div class="card-info"><div class="card-title">BITNOVA · BTN</div><div class="card-bottom"><span>TECHNOLOGY</span><button class="open" data-id="bitnova">التفاصيل ←</button></div></div></article>
-<article class="card" data-cat="business"><div class="visual" style="--tone:#73704777;--tint:#e6dfa9;--edge:#ccc18577"><span class="index">07 / 07</span><span class="glyph">S</span><span class="kind">OPERATIONS</span></div><div class="card-info"><div class="card-title">SARPI ROOMCARE</div><div class="card-bottom"><span>MANAGEMENT</span><button class="open" data-id="sarpi">التفاصيل ←</button></div></div></article>
-</div><div class="empty" id="empty">لا توجد مشاريع في هذا التصنيف.</div></section>
-<footer class="footer"><strong>NEXUS ELITE</strong><span>PRIVATE DIGITAL COLLECTION</span><span class="hint">اسحب لاكتشاف المزيد ←</span></footer>
+@media(max-height:650px) and (max-width:700px){.shell{grid-template-rows:54px minmax(0,1fr)}.grid{gap:7px;padding:8px 0}.tile{gap:7px}.icon-wrap{width:48px;height:48px}.tile h2{font-size:11px}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{transition:none!important}}
+</style></head>
+<body>
+<svg aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden">
+<symbol id="i-watin" viewBox="0 0 100 100"><path d="M50 9C40 25 23 43 23 61a27 27 0 0 0 54 0C77 43 60 25 50 9Z"/><path d="M37 65c2 9 8 13 16 14"/><circle cx="50" cy="61" r="35" opacity=".28"/></symbol>
+<symbol id="i-nedjma" viewBox="0 0 100 100"><path d="m50 9 10.5 27.5L90 47 66 65l2 29-18-17-18 17 2-29L10 47l29.5-10.5Z"/><circle cx="50" cy="52" r="42" opacity=".25"/><path d="m79 13 2 7 7 2-7 2-2 7-2-7-7-2 7-2Z"/></symbol>
+<symbol id="i-lamma" viewBox="0 0 100 100"><path d="M14 22h53a13 13 0 0 1 13 13v27a13 13 0 0 1-13 13H42L24 89V75h-10a13 13 0 0 1-13-13V35a13 13 0 0 1 13-13Z"/><path d="M34 42h27M34 54h19"/><path d="M68 13h18a11 11 0 0 1 11 11v21a11 11 0 0 1-11 11" opacity=".55"/></symbol>
+<symbol id="i-phone" viewBox="0 0 100 100"><rect x="26" y="8" width="48" height="84" rx="8"/><path d="M41 17h18M44 81h12"/><rect x="32" y="25" width="36" height="48" rx="2" opacity=".55"/><path d="m42 50 6 6 12-14"/></symbol>
+<symbol id="i-adalov" viewBox="0 0 100 100"><path d="M16 82 45 17a6 6 0 0 1 11 0l28 65M29 58h43"/><path d="M40 82 50 58l11 24"/><path d="M12 90h76" opacity=".4"/></symbol>
+<symbol id="i-bitnova" viewBox="0 0 100 100"><path d="m50 8 34 19v40L50 88 16 67V27Z"/><path d="m16 27 34 20 34-20M50 47v41"/><path d="m33 17 34 20v20L33 37Z" opacity=".65"/><circle cx="50" cy="47" r="8"/></symbol>
+<symbol id="i-sarpi" viewBox="0 0 100 100"><path d="M12 44 50 13l38 31v43H12Z"/><path d="M23 87V52h54v35M39 87V65h22v22"/><path d="M31 37h38M31 46h38" opacity=".55"/><path d="m72 18 8-7 8 7"/></symbol>
+</svg>
+<div class="shell">
+<header><div class="brand">NEXUS<span>.</span></div></header>
+<main class="grid" aria-label="NEXUS ELITE projects">
+<div class="tile"><div class="icon-wrap"><svg viewBox="0 0 100 100"><use href="#i-watin"/></svg></div><h2>وَتِين</h2><div class="en">WATIN</div></div>
+<div class="tile"><div class="icon-wrap"><svg viewBox="0 0 100 100"><use href="#i-nedjma"/></svg></div><h2>نَجْمَة</h2><div class="en">NEDJMA</div></div>
+<div class="tile"><div class="icon-wrap"><svg viewBox="0 0 100 100"><use href="#i-lamma"/></svg></div><h2>لَمّة</h2><div class="en">LAMMA</div></div>
+<div class="tile"><div class="icon-wrap"><svg viewBox="0 0 100 100"><use href="#i-phone"/></svg></div><h2>مَعْيُوف فون</h2><div class="en">MAAYOUF PHONE</div></div>
+<div class="tile"><div class="icon-wrap"><svg viewBox="0 0 100 100"><use href="#i-adalov"/></svg></div><h2>ADALOV</h2><div class="en">GLOBAL TECHNOLOGY</div></div>
+<div class="tile"><div class="icon-wrap"><svg viewBox="0 0 100 100"><use href="#i-bitnova"/></svg></div><h2>BITNOVA</h2><div class="en">BLOCKCHAIN</div></div>
+<div class="tile"><div class="icon-wrap"><svg viewBox="0 0 100 100"><use href="#i-sarpi"/></svg></div><h2>SARPI ROOMCARE</h2><div class="en">ROOM MANAGEMENT</div></div>
+</main>
 </div>
-<div class="modal" id="modal"><div class="modal-box"><div class="modal-head"><span>PROJECT OVERVIEW</span><button class="close" id="close">×</button></div><h2 id="modalTitle"></h2><p id="modalDesc"></p><span class="modal-type" id="modalType"></span></div></div>
-<script>
-const details={watin:['وَتِين · WATIN','مشروع تواصل اجتماعي عربي يجمع المستخدمين في مساحة واحدة.','SOCIAL EXPERIENCE'],nedjma:['نَجْمَة · NEDJMA','مشروع دردشة ومجتمعات عربية بهوية سوداء وذهبية.','CHAT & COMMUNITY'],lamma:['لَمّة · LAMMA','مشروع محادثة ومجتمع رقمي بتجربة انضمام سهلة.','MESSAGING'],maayouf:['MAAYOUF PHONE','متجر هواتف وإكسسوارات وخدمات صيانة وبرمجة الهواتف.','RETAIL & SERVICE'],adalov:['ADALOV','مجموعة تقنية للخدمات الرقمية والتطبيقات والمواقع.','TECHNOLOGY GROUP'],bitnova:['BITNOVA · BTN','نموذج أولي لسلسلة كتل مستقلة مع مكافآت التعدين.','BLOCKCHAIN'],sarpi:['SARPI ROOMCARE','نظام لتنظيم مهام الغرف ومزامنة العمل بين المسؤول والعامل.','OPERATIONS']};
-const modal=document.getElementById('modal');document.querySelectorAll('[data-id]').forEach(b=>b.addEventListener('click',()=>{const d=details[b.dataset.id];document.getElementById('modalTitle').textContent=d[0];document.getElementById('modalDesc').textContent=d[1];document.getElementById('modalType').textContent=d[2];modal.classList.add('show')}));function closeModal(){modal.classList.remove('show')}document.getElementById('close').onclick=closeModal;modal.onclick=e=>{if(e.target===modal)closeModal()};document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal()});
-document.querySelectorAll('.filter').forEach(b=>b.addEventListener('click',()=>{document.querySelector('.filter.active').classList.remove('active');b.classList.add('active');let n=0;document.querySelectorAll('.card').forEach(c=>{let show=b.dataset.filter==='all'||c.dataset.cat===b.dataset.filter;c.style.display=show?'flex':'none';if(show)n++});document.getElementById('empty').style.display=n?'none':'block'}));
-</script></body></html>
+</body></html>
