@@ -73,7 +73,7 @@ class MainActivity : Activity() {
         val panel = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(18), dp(18), dp(18), dp(18))
-            background = rounded(panelColor, dp(18), Color.rgb(72, 57, 30))
+            this.background = rounded(panelColor, dp(18), Color.rgb(72, 57, 30))
         }
         root.addView(panel, matchWidth())
 
@@ -114,7 +114,7 @@ class MainActivity : Activity() {
         val guide = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(16), dp(12), dp(16), dp(12))
-            background = rounded(panelColor, dp(16), Color.rgb(55, 46, 30))
+            this.background = rounded(panelColor, dp(16), Color.rgb(55, 46, 30))
         }
         listOf(
             "ارفع يدك أمام الكاميرا الأمامية.",
@@ -123,7 +123,7 @@ class MainActivity : Activity() {
             "تبقى الكاميرا عاملة بإشعار ظاهر أثناء التحكم."
         ).forEachIndexed { index, line ->
             guide.addView(TextView(this).apply {
-                text = "\${index + 1}.  $line"
+                text = (index + 1).toString() + ".  " + line
                 textSize = 14f
                 setTextColor(Color.rgb(230, 224, 210))
                 setPadding(0, dp(7), 0, dp(7))
