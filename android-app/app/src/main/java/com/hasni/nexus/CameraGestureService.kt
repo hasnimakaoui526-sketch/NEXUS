@@ -22,6 +22,8 @@ import com.google.mediapipe.framework.image.BitmapImageBuilder
 import com.google.mediapipe.tasks.core.BaseOptions
 import com.google.mediapipe.tasks.vision.core.RunningMode
 import com.google.mediapipe.tasks.vision.handlandmarker.HandLandmarker
+import com.google.mediapipe.tasks.vision.facelandmarker.FaceLandmarker
+import com.google.mediapipe.tasks.components.containers.NormalizedLandmark
 import java.io.File
 import java.io.FileInputStream
 import java.net.HttpURLConnection
@@ -36,6 +38,10 @@ import kotlin.math.max
 class CameraGestureService : LifecycleService() {
     private val worker: ExecutorService = Executors.newSingleThreadExecutor()
     @Volatile private var landmarker: HandLandmarker? = null
+    @Volatile private var faceLandmarker: FaceLandmarker? = null
+    private var eyeClosedSince = 0L
+    private var eyeWasClosed = false
+    private var lastEyeGestureAt = 0L
     @Volatile private var cameraReady = false
     private var cameraProvider: ProcessCameraProvider? = null
     private val palmSamples = ArrayDeque<HandSample>()
@@ -150,6 +156,7 @@ class CameraGestureService : LifecycleService() {
                 .setMinTrackingConfidence(0.50f)
                 .build()
             landmarker = HandLandmarker.createFromOptions(this, options)
+            prepareFaceLandmarker()
             ContextCompat.getMainExecutor(this).execute { bindCamera() }
         } catch (error: Exception) {
             cameraReady = false
@@ -199,7 +206,12 @@ class CameraGestureService : LifecycleService() {
             source = imageProxyToBitmap(proxy) ?: return
             val frameBitmap = rotate(source, proxy.imageInfo.rotationDegrees)
             input = frameBitmap
-            val result = detector.detect(BitmapImageBuilder(frameBitmap).build())
+            val mpImage = BitmapImageBuilder(frameBitmap).build()
+            if (getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY_EYE_CONTROL, false)) {
+                val face = faceLandmarker?.detect(mpImage)?.faceLandmarks()?.firstOrNull()
+                if (face != null) detectEyeBlink(face) else resetEyeTracking()
+            }
+            val result = detector.detect(mpImage)
             val hand = result.landmarks().firstOrNull()
             if (hand == null || hand.size < 18) {
                 val now = SystemClock.elapsedRealtime()
@@ -226,6 +238,104 @@ class CameraGestureService : LifecycleService() {
             source?.recycle()
             proxy.close()
         }
+    }
+
+    private fun prepareFaceLandmarker() {
+        try {
+            publishStatus("يتم تجهيز نموذج تتبّع العين لأول مرة")
+            val model = File(filesDir, FACE_MODEL_FILE)
+            if (!model.exists() || model.length() < MIN_FACE_MODEL_BYTES) {
+                val temp = File(filesDir, "$FACE_MODEL_FILE.part")
+                val connection = (URL(FACE_MODEL_URL).openConnection() as HttpURLConnection).apply {
+                    connectTimeout = 25_000
+                    readTimeout = 60_000
+                    requestMethod = "GET"
+                    instanceFollowRedirects = true
+                }
+                try {
+                    connection.connect()
+                    if (connection.responseCode !in 200..299) {
+                        throw IllegalStateException("فشل تنزيل نموذج العين")
+                    }
+                    connection.inputStream.use { input ->
+                        temp.outputStream().use { output -> input.copyTo(output) }
+                    }
+                    if (temp.length() < MIN_FACE_MODEL_BYTES) {
+                        throw IllegalStateException("ملف نموذج العين غير مكتمل")
+                    }
+                    if (!temp.renameTo(model)) {
+                        temp.copyTo(model, overwrite = true)
+                        temp.delete()
+                    }
+                } finally {
+                    connection.disconnect()
+                }
+            }
+            val buffer = ByteBuffer.allocateDirect(model.length().toInt())
+            FileInputStream(model).use { input ->
+                val channel = input.channel
+                while (buffer.hasRemaining()) {
+                    if (channel.read(buffer) < 0) break
+                }
+            }
+            buffer.rewind()
+            val options = FaceLandmarker.FaceLandmarkerOptions.builder()
+                .setBaseOptions(BaseOptions.builder().setModelAssetBuffer(buffer).build())
+                .setRunningMode(RunningMode.IMAGE)
+                .setNumFaces(1)
+                .setMinFaceDetectionConfidence(0.50f)
+                .setMinFacePresenceConfidence(0.50f)
+                .setMinTrackingConfidence(0.50f)
+                .build()
+            faceLandmarker = FaceLandmarker.createFromOptions(this, options)
+        } catch (error: Exception) {
+            faceLandmarker = null
+            publishStatus("تعذّر تجهيز التحكم بالعين، وسيبقى التحكم باليد متاحاً")
+        }
+    }
+
+    private fun detectEyeBlink(points: List<NormalizedLandmark>) {
+        if (points.size < 264) return
+        fun distance(a: Int, b: Int): Float {
+            val dx = points[a].x() - points[b].x()
+            val dy = points[a].y() - points[b].y()
+            return kotlin.math.sqrt(dx * dx + dy * dy)
+        }
+        val leftEar = (distance(385, 380) + distance(387, 373)) /
+            (2f * distance(362, 263).coerceAtLeast(0.0001f))
+        val rightEar = (distance(160, 144) + distance(158, 153)) /
+            (2f * distance(33, 133).coerceAtLeast(0.0001f))
+        val bothClosed = leftEar < EYE_CLOSED_THRESHOLD && rightEar < EYE_CLOSED_THRESHOLD
+        val now = SystemClock.elapsedRealtime()
+
+        if (bothClosed) {
+            if (!eyeWasClosed) {
+                eyeWasClosed = true
+                eyeClosedSince = now
+            }
+            return
+        }
+
+        if (eyeWasClosed) {
+            val duration = now - eyeClosedSince
+            eyeWasClosed = false
+            eyeClosedSince = 0L
+            if (duration in EYE_INTENTIONAL_MIN_MS..EYE_INTENTIONAL_MAX_MS &&
+                now - lastEyeGestureAt >= EYE_GESTURE_COOLDOWN_MS) {
+                if (GestureAccessibilityService.swipeUp()) {
+                    lastEyeGestureAt = now
+                    publishStatus("تم اكتشاف غمضة متعمدة — الفيديو التالي")
+                } else {
+                    lastEyeGestureAt = now
+                    publishStatus("تم رصد الغمضة، لكن خدمة التمرير غير جاهزة")
+                }
+            }
+        }
+    }
+
+    private fun resetEyeTracking() {
+        eyeWasClosed = false
+        eyeClosedSince = 0L
     }
 
     private fun detectVerticalSwipe(y: Float) {
@@ -311,6 +421,7 @@ class CameraGestureService : LifecycleService() {
         try {
             cameraProvider?.unbindAll()
             landmarker?.close()
+            faceLandmarker?.close()
         } catch (_: Exception) {
         }
         worker.shutdown()
@@ -329,10 +440,18 @@ class CameraGestureService : LifecycleService() {
         const val EXTRA_STATUS = "status"
         const val PREFS = "nexus_runtime"
         const val KEY_STATUS = "runtime_status"
+        const val KEY_EYE_CONTROL = "eye_control_enabled"
 
         private const val CHANNEL_ID = "hasni_nexus_camera"
         private const val NOTIFICATION_ID = 6201
         private const val MODEL_FILE = "hand_landmarker.task"
+        private const val FACE_MODEL_FILE = "face_landmarker.task"
+        private const val MIN_FACE_MODEL_BYTES = 1_000_000L
+        private const val FACE_MODEL_URL = "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task"
+        private const val EYE_CLOSED_THRESHOLD = 0.19f
+        private const val EYE_INTENTIONAL_MIN_MS = 350L
+        private const val EYE_INTENTIONAL_MAX_MS = 900L
+        private const val EYE_GESTURE_COOLDOWN_MS = 1_200L
         private const val MIN_MODEL_BYTES = 1_000_000L
         private const val MODEL_URL =
             "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task"
