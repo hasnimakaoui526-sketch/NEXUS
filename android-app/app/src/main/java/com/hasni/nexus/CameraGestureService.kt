@@ -197,8 +197,9 @@ class CameraGestureService : LifecycleService() {
         try {
             val detector = landmarker ?: return
             source = imageProxyToBitmap(proxy) ?: return
-            input = rotate(source, proxy.imageInfo.rotationDegrees)
-            val result = detector.detect(BitmapImageBuilder(input).build())
+            val frameBitmap = rotate(source, proxy.imageInfo.rotationDegrees)
+            input = frameBitmap
+            val result = detector.detect(BitmapImageBuilder(frameBitmap).build())
             val hand = result.landmarks().firstOrNull()
             if (hand == null || hand.size < 18) {
                 val now = SystemClock.elapsedRealtime()
