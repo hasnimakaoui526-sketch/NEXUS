@@ -1,6 +1,12 @@
 name: Build HASNI NEXUS Android APK
 
 on:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "android-app/**"
+      - ".github/workflows/hasni-nexus-android.yml"
   push:
     branches:
       - build/hasni-nexus-android
