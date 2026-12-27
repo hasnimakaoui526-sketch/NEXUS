@@ -23,6 +23,7 @@ import androidx.core.content.ContextCompat
 
 class MainActivity : Activity() {
     private lateinit var statusText: TextView
+    private lateinit var eyeControlButton: Button
     private val permissionRequest = 401
     private var receiverRegistered = false
 
@@ -130,6 +131,11 @@ class MainActivity : Activity() {
             startControl()
         }, matchWidth().apply { topMargin = dp(10) })
 
+        eyeControlButton = actionButton("تفعيل التحكم بالعين") {
+            toggleEyeControl()
+        }
+        panel.addView(eyeControlButton, matchWidth().apply { topMargin = dp(10) })
+
         panel.addView(actionButton("إيقاف التحكم") {
             stopService(Intent(this, CameraGestureService::class.java))
             getSharedPreferences(CameraGestureService.PREFS, MODE_PRIVATE).edit()
@@ -156,6 +162,7 @@ class MainActivity : Activity() {
             "اضغط تشغيل واسمح للكاميرا عند الطلب.",
             "ضع يدك أمام الكاميرا الأمامية مع إضاءة جيدة.",
             "حرّك راحة يدك بوضوح للأعلى أو للأسفل.",
+            "فعّل التحكم بالعين، ثم أغمض العينين عمداً لمدة قصيرة (نحو نصف ثانية) لفتح الفيديو التالي.",
             "بعد ظهور حالة أن الكاميرا تعمل، انتقل إلى التطبيق الذي تريد التحكم فيه."
         ).forEachIndexed { index, line ->
             guide.addView(TextView(this).apply {
@@ -175,6 +182,14 @@ class MainActivity : Activity() {
             setPadding(dp(8), dp(18), dp(8), dp(4))
         }, matchWidth())
 
+        refreshStatus()
+    }
+
+    private fun toggleEyeControl() {
+        val prefs = getSharedPreferences(CameraGestureService.PREFS, MODE_PRIVATE)
+        val enabled = !prefs.getBoolean(CameraGestureService.KEY_EYE_CONTROL, false)
+        prefs.edit().putBoolean(CameraGestureService.KEY_EYE_CONTROL, enabled).apply()
+        eyeControlButton.text = if (enabled) "إيقاف التحكم بالعين" else "تفعيل التحكم بالعين"
         refreshStatus()
     }
 
@@ -223,7 +238,12 @@ class MainActivity : Activity() {
         val runtime = getSharedPreferences(CameraGestureService.PREFS, MODE_PRIVATE)
             .getString(CameraGestureService.KEY_STATUS, "لم يبدأ محرك التعرّف بعد")
             ?: "لم يبدأ محرك التعرّف بعد"
-        statusText.text = "صلاحية تنفيذ التمرير: $accessibility\nحالة محرك اليد: $runtime"
+        val eyeEnabled = getSharedPreferences(CameraGestureService.PREFS, MODE_PRIVATE)
+            .getBoolean(CameraGestureService.KEY_EYE_CONTROL, false)
+        if (::eyeControlButton.isInitialized) {
+            eyeControlButton.text = if (eyeEnabled) "إيقاف التحكم بالعين" else "تفعيل التحكم بالعين"
+        }
+        statusText.text = "صلاحية تنفيذ التمرير: $accessibility\nالتحكم بالعين: ${if (eyeEnabled) "مفعّل" else "متوقف"}\nحالة محرك التعرّف: $runtime"
     }
 
     private fun actionButton(label: String, action: () -> Unit): Button =
