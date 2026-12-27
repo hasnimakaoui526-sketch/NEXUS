@@ -104,7 +104,7 @@ class MainActivity : Activity() {
         val panel = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(18), dp(18), dp(18), dp(18))
-            background = rounded(panelColor, dp(18), Color.rgb(72, 57, 30))
+            this.background = rounded(panelColor, dp(18), Color.rgb(72, 57, 30))
         }
         root.addView(panel, matchWidth())
 
@@ -149,7 +149,7 @@ class MainActivity : Activity() {
         val guide = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(16), dp(12), dp(16), dp(12))
-            background = rounded(panelColor, dp(16), Color.rgb(55, 46, 30))
+            this.background = rounded(panelColor, dp(16), Color.rgb(55, 46, 30))
         }
         listOf(
             "فعّل خدمة إمكانية الوصول مرة واحدة من الزر أعلاه.",
