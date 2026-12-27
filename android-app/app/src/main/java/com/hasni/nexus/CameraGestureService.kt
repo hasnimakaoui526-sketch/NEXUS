@@ -22,8 +22,10 @@ import com.google.mediapipe.tasks.core.BaseOptions
 import com.google.mediapipe.tasks.vision.core.RunningMode
 import com.google.mediapipe.tasks.vision.handlandmarker.HandLandmarker
 import java.io.File
+import java.io.FileInputStream
 import java.net.HttpURLConnection
 import java.net.URL
+import java.nio.channels.FileChannel
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import kotlin.math.abs
@@ -114,8 +116,11 @@ class CameraGestureService : LifecycleService() {
                 }
             }
 
+            val mappedModel = FileInputStream(model).channel.use { channel ->
+                channel.map(FileChannel.MapMode.READ_ONLY, 0, model.length())
+            }
             val baseOptions = BaseOptions.builder()
-                .setModelAssetPath(model.absolutePath)
+                .setModelAssetBuffer(mappedModel)
                 .build()
             val options = HandLandmarker.HandLandmarkerOptions.builder()
                 .setBaseOptions(baseOptions)
