@@ -4,6 +4,7 @@ import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.Context
+import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.graphics.Bitmap
 import android.graphics.Matrix
@@ -25,7 +26,8 @@ import java.io.File
 import java.io.FileInputStream
 import java.net.HttpURLConnection
 import java.net.URL
-import java.nio.channels.FileChannel
+import java.nio.ByteBuffer
+import java.util.ArrayDeque
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import kotlin.math.abs
@@ -36,14 +38,19 @@ class CameraGestureService : LifecycleService() {
     @Volatile private var landmarker: HandLandmarker? = null
     @Volatile private var cameraReady = false
     private var cameraProvider: ProcessCameraProvider? = null
-    private var anchorY: Float? = null
+    private val palmSamples = ArrayDeque<HandSample>()
+    private var filteredPalmY: Float? = null
     private var lastGestureAt = 0L
     private var noHandSince = 0L
+    private var lastFrameErrorAt = 0L
     private var foregroundStarted = false
 
-    override fun onStartCommand(intent: android.content.Intent?, flags: Int, startId: Int): Int {
+    private data class HandSample(val timeMs: Long, val y: Float)
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         super.onStartCommand(intent, flags, startId)
-        startVisibleNotification("يتم تجهيز محرك تتبّع اليد")
+        startVisibleNotification("يجري تجهيز محرك تتبّع اليد")
+        publishStatus("يجري تجهيز محرك تتبّع اليد")
         if (!cameraReady) {
             cameraReady = true
             worker.execute { prepareLandmarker() }
@@ -73,7 +80,12 @@ class CameraGestureService : LifecycleService() {
         foregroundStarted = true
     }
 
-    private fun updateNotification(message: String) {
+    private fun publishStatus(message: String) {
+        getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+            .putString(KEY_STATUS, message)
+            .apply()
+        val intent = Intent(ACTION_STATUS).setPackage(packageName).putExtra(EXTRA_STATUS, message)
+        sendBroadcast(intent)
         val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         val notification = Notification.Builder(this, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.ic_menu_camera)
@@ -88,24 +100,25 @@ class CameraGestureService : LifecycleService() {
     private fun prepareLandmarker() {
         try {
             val model = File(filesDir, MODEL_FILE)
-            if (!model.exists() || model.length() < 1_000_000L) {
-                updateNotification("يتم تنزيل نموذج اليد لأول مرة")
+            if (!model.exists() || model.length() < MIN_MODEL_BYTES) {
+                publishStatus("يتم تنزيل نموذج التعرّف على اليد لأول مرة")
                 val temp = File(filesDir, "$MODEL_FILE.part")
                 val connection = (URL(MODEL_URL).openConnection() as HttpURLConnection).apply {
-                    connectTimeout = 20_000
-                    readTimeout = 30_000
+                    connectTimeout = 25_000
+                    readTimeout = 45_000
                     requestMethod = "GET"
+                    instanceFollowRedirects = true
                 }
                 try {
                     connection.connect()
                     if (connection.responseCode !in 200..299) {
-                        throw IllegalStateException("تعذّر تنزيل نموذج اليد: HTTP \${connection.responseCode}")
+                        throw IllegalStateException("فشل تنزيل النموذج (HTTP ${connection.responseCode})")
                     }
                     connection.inputStream.use { input ->
                         temp.outputStream().use { output -> input.copyTo(output) }
                     }
-                    if (temp.length() < 1_000_000L) {
-                        throw IllegalStateException("ملف نموذج اليد غير مكتمل")
+                    if (temp.length() < MIN_MODEL_BYTES) {
+                        throw IllegalStateException("النموذج الذي تم تنزيله غير مكتمل")
                     }
                     if (!temp.renameTo(model)) {
                         temp.copyTo(model, overwrite = true)
@@ -116,25 +129,31 @@ class CameraGestureService : LifecycleService() {
                 }
             }
 
-            val mappedModel = FileInputStream(model).channel.use { channel ->
-                channel.map(FileChannel.MapMode.READ_ONLY, 0, model.length())
+            val modelBuffer = ByteBuffer.allocateDirect(model.length().toInt())
+            FileInputStream(model).use { input ->
+                val channel = input.channel
+                while (modelBuffer.hasRemaining()) {
+                    if (channel.read(modelBuffer) < 0) break
+                }
             }
+            modelBuffer.rewind()
+
             val baseOptions = BaseOptions.builder()
-                .setModelAssetBuffer(mappedModel)
+                .setModelAssetBuffer(modelBuffer)
                 .build()
             val options = HandLandmarker.HandLandmarkerOptions.builder()
                 .setBaseOptions(baseOptions)
                 .setRunningMode(RunningMode.IMAGE)
                 .setNumHands(1)
-                .setMinHandDetectionConfidence(0.55f)
-                .setMinHandPresenceConfidence(0.55f)
-                .setMinTrackingConfidence(0.55f)
+                .setMinHandDetectionConfidence(0.50f)
+                .setMinHandPresenceConfidence(0.50f)
+                .setMinTrackingConfidence(0.50f)
                 .build()
             landmarker = HandLandmarker.createFromOptions(this, options)
             ContextCompat.getMainExecutor(this).execute { bindCamera() }
         } catch (error: Exception) {
-            updateNotification("تعذّر تشغيل محرك اليد: " + (error.message ?: "خطأ غير معروف"))
             cameraReady = false
+            publishStatus("تعذّر تشغيل التعرّف على اليد: ${error.message ?: "خطأ غير معروف"}")
         }
     }
 
@@ -160,63 +179,87 @@ class CameraGestureService : LifecycleService() {
                     analysis.setAnalyzer(worker) { image -> analyzeFrame(image) }
                     provider.unbindAll()
                     provider.bindToLifecycle(this, CameraSelector.DEFAULT_FRONT_CAMERA, analysis)
-                    updateNotification("الكاميرا نشطة — حرّك يدك للأعلى أو للأسفل")
+                    publishStatus("الكاميرا تعمل — ضع يدك أمامها وحرّكها عمودياً")
                 } catch (error: Exception) {
-                    updateNotification("تعذّر فتح الكاميرا: " + (error.message ?: "تحقق من الإذن"))
                     cameraReady = false
+                    publishStatus("فشل تشغيل الكاميرا: ${error.message ?: "تحقق من إذن الكاميرا"}")
                 }
             }, ContextCompat.getMainExecutor(this))
-        } catch (_: Exception) {
-            updateNotification("تعذّر بدء الكاميرا")
+        } catch (error: Exception) {
             cameraReady = false
+            publishStatus("تعذّر الوصول إلى الكاميرا: ${error.message ?: "خطأ غير معروف"}")
         }
     }
 
     private fun analyzeFrame(proxy: ImageProxy) {
+        var source: Bitmap? = null
+        var input: Bitmap? = null
         try {
             val detector = landmarker ?: return
-            val bitmap = imageProxyToBitmap(proxy) ?: return
-            val rotated = rotate(bitmap, proxy.imageInfo.rotationDegrees)
-            val mpImage = BitmapImageBuilder(rotated).build()
-            val result = detector.detect(mpImage)
-            val hands = result.landmarks()
-            if (hands.isEmpty() || hands[0].isEmpty()) {
-                if (noHandSince == 0L) noHandSince = SystemClock.elapsedRealtime()
-                if (SystemClock.elapsedRealtime() - noHandSince > 500) anchorY = null
+            source = imageProxyToBitmap(proxy) ?: return
+            input = rotate(source, proxy.imageInfo.rotationDegrees)
+            val result = detector.detect(BitmapImageBuilder(input).build())
+            val hand = result.landmarks().firstOrNull()
+            if (hand == null || hand.size < 18) {
+                val now = SystemClock.elapsedRealtime()
+                if (noHandSince == 0L) noHandSince = now
+                if (now - noHandSince > NO_HAND_RESET_MS) resetTracking()
                 return
             }
+
             noHandSince = 0L
-            detectVerticalSwipe(hands[0][0].y())
-        } catch (_: Exception) {
-            // Ignore a damaged camera frame; the analysis stream remains alive.
+            // Palm centre is steadier than the wrist or a single fingertip.
+            val palmY = listOf(0, 5, 9, 13, 17).map { hand[it].y() }.average().toFloat()
+            val previous = filteredPalmY
+            val smooth = if (previous == null) palmY else previous + (palmY - previous) * SMOOTHING
+            filteredPalmY = smooth
+            detectVerticalSwipe(smooth)
+        } catch (error: Exception) {
+            val now = SystemClock.elapsedRealtime()
+            if (now - lastFrameErrorAt > 5_000L) {
+                lastFrameErrorAt = now
+                publishStatus("خطأ أثناء تحليل صورة الكاميرا: ${error.message ?: "تعذّر تحليل الإطار"}")
+            }
         } finally {
+            if (input != null && input !== source) input?.recycle()
+            source?.recycle()
             proxy.close()
         }
     }
 
     private fun detectVerticalSwipe(y: Float) {
         val now = SystemClock.elapsedRealtime()
-        val previous = anchorY
-        if (previous == null) {
-            anchorY = y
-            return
+        palmSamples.addLast(HandSample(now, y))
+        while (palmSamples.isNotEmpty() && now - palmSamples.first.timeMs > SAMPLE_WINDOW_MS) {
+            palmSamples.removeFirst()
         }
-        val delta = y - previous
-        if (abs(delta) >= SWIPE_THRESHOLD && now - lastGestureAt >= GESTURE_COOLDOWN_MS) {
-            val accepted = if (delta < 0f) {
-                GestureAccessibilityService.swipeUp()
-            } else {
-                GestureAccessibilityService.swipeDown()
-            }
-            if (accepted) {
-                lastGestureAt = now
-                anchorY = y
-            }
-        } else if (now - lastGestureAt < GESTURE_COOLDOWN_MS) {
-            anchorY = y
-        } else if (abs(delta) < 0.035f && now - lastGestureAt > 2_000L) {
-            anchorY = (previous * 0.92f) + (y * 0.08f)
+
+        if (now - lastGestureAt < GESTURE_COOLDOWN_MS) return
+        val reference = palmSamples.firstOrNull { now - it.timeMs >= MIN_SAMPLE_AGE_MS } ?: return
+        val delta = y - reference.y
+        if (abs(delta) < SWIPE_THRESHOLD) return
+
+        val accepted = if (delta < 0f) {
+            GestureAccessibilityService.swipeUp()
+        } else {
+            GestureAccessibilityService.swipeDown()
         }
+
+        if (accepted) {
+            lastGestureAt = now
+            publishStatus(if (delta < 0f) "تم اكتشاف حركة للأعلى وتنفيذ التمرير" else "تم اكتشاف حركة للأسفل وتنفيذ التمرير")
+        } else {
+            publishStatus("تم رصد حركة اليد، لكن خدمة إمكانية الوصول غير جاهزة. أعد تفعيل صلاحية التحكم.")
+            lastGestureAt = now
+        }
+        palmSamples.clear()
+        palmSamples.addLast(HandSample(now, y))
+    }
+
+    private fun resetTracking() {
+        palmSamples.clear()
+        filteredPalmY = null
+        noHandSince = 0L
     }
 
     private fun imageProxyToBitmap(image: ImageProxy): Bitmap? {
@@ -270,6 +313,9 @@ class CameraGestureService : LifecycleService() {
         } catch (_: Exception) {
         }
         worker.shutdown()
+        getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+            .putString(KEY_STATUS, "تم إيقاف التحكم")
+            .apply()
         if (foregroundStarted) {
             if (Build.VERSION.SDK_INT >= 24) stopForeground(STOP_FOREGROUND_REMOVE)
             else stopForeground(true)
@@ -278,12 +324,22 @@ class CameraGestureService : LifecycleService() {
     }
 
     companion object {
+        const val ACTION_STATUS = "com.hasni.nexus.ACTION_STATUS"
+        const val EXTRA_STATUS = "status"
+        const val PREFS = "nexus_runtime"
+        const val KEY_STATUS = "runtime_status"
+
         private const val CHANNEL_ID = "hasni_nexus_camera"
         private const val NOTIFICATION_ID = 6201
         private const val MODEL_FILE = "hand_landmarker.task"
+        private const val MIN_MODEL_BYTES = 1_000_000L
         private const val MODEL_URL =
             "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task"
-        private const val SWIPE_THRESHOLD = 0.13f
-        private const val GESTURE_COOLDOWN_MS = 1_100L
+        private const val SWIPE_THRESHOLD = 0.14f
+        private const val SMOOTHING = 0.42f
+        private const val MIN_SAMPLE_AGE_MS = 320L
+        private const val SAMPLE_WINDOW_MS = 760L
+        private const val NO_HAND_RESET_MS = 550L
+        private const val GESTURE_COOLDOWN_MS = 950L
     }
 }
