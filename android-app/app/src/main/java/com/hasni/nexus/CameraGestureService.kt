@@ -42,6 +42,8 @@ class CameraGestureService : LifecycleService() {
     private var eyeClosedSince = 0L
     private var eyeWasClosed = false
     private var lastEyeGestureAt = 0L
+    private var filteredLeftEar: Float? = null
+    private var filteredRightEar: Float? = null
     @Volatile private var cameraReady = false
     private var cameraProvider: ProcessCameraProvider? = null
     private val palmSamples = ArrayDeque<HandSample>()
@@ -295,47 +297,69 @@ class CameraGestureService : LifecycleService() {
     }
 
     private fun detectEyeBlink(points: List<NormalizedLandmark>) {
-        if (points.size < 264) return
+        if (points.size < 264) {
+            resetEyeTracking()
+            return
+        }
+
         fun distance(a: Int, b: Int): Float {
             val dx = points[a].x() - points[b].x()
             val dy = points[a].y() - points[b].y()
             return kotlin.math.sqrt(dx * dx + dy * dy)
         }
+
+        // Eye Aspect Ratio (EAR): vertical eyelid opening divided by eye width.
         val leftEar = (distance(385, 380) + distance(387, 373)) /
             (2f * distance(362, 263).coerceAtLeast(0.0001f))
         val rightEar = (distance(160, 144) + distance(158, 153)) /
             (2f * distance(33, 133).coerceAtLeast(0.0001f))
-        val bothClosed = leftEar < EYE_CLOSED_THRESHOLD && rightEar < EYE_CLOSED_THRESHOLD
+
+        // Smooth landmark noise while keeping a natural blink detectable.
+        val smoothLeft = filteredLeftEar?.let { it + (leftEar - it) * EYE_EAR_SMOOTHING } ?: leftEar
+        val smoothRight = filteredRightEar?.let { it + (rightEar - it) * EYE_EAR_SMOOTHING } ?: rightEar
+        filteredLeftEar = smoothLeft
+        filteredRightEar = smoothRight
+
+        val bothClosed = smoothLeft < EYE_CLOSED_THRESHOLD && smoothRight < EYE_CLOSED_THRESHOLD
+        val bothOpen = smoothLeft > EYE_OPEN_THRESHOLD && smoothRight > EYE_OPEN_THRESHOLD
         val now = SystemClock.elapsedRealtime()
 
-        if (bothClosed) {
-            if (!eyeWasClosed) {
-                eyeWasClosed = true
-                eyeClosedSince = now
+        if (!eyeWasClosed && bothClosed) {
+            eyeWasClosed = true
+            eyeClosedSince = now
+            return
+        }
+
+        // Trigger once, only after the eyes reopen. Long eye closures are ignored.
+        if (eyeWasClosed && bothOpen) {
+            val duration = now - eyeClosedSince
+            eyeWasClosed = false
+            eyeClosedSince = 0L
+
+            if (duration in EYE_BLINK_MIN_MS..EYE_BLINK_MAX_MS &&
+                now - lastEyeGestureAt >= EYE_GESTURE_COOLDOWN_MS) {
+                lastEyeGestureAt = now
+                if (GestureAccessibilityService.swipeUp()) {
+                    publishStatus("تم اكتشاف رمشة — الانتقال إلى الفيديو التالي")
+                } else {
+                    publishStatus("تم رصد الرمش، لكن خدمة التمرير غير جاهزة")
+                }
             }
             return
         }
 
-        if (eyeWasClosed) {
-            val duration = now - eyeClosedSince
+        // Do not interpret a long eye closure as a blink.
+        if (eyeWasClosed && now - eyeClosedSince > EYE_BLINK_MAX_MS) {
             eyeWasClosed = false
             eyeClosedSince = 0L
-            if (duration in EYE_INTENTIONAL_MIN_MS..EYE_INTENTIONAL_MAX_MS &&
-                now - lastEyeGestureAt >= EYE_GESTURE_COOLDOWN_MS) {
-                if (GestureAccessibilityService.swipeUp()) {
-                    lastEyeGestureAt = now
-                    publishStatus("تم اكتشاف غمضة متعمدة — الفيديو التالي")
-                } else {
-                    lastEyeGestureAt = now
-                    publishStatus("تم رصد الغمضة، لكن خدمة التمرير غير جاهزة")
-                }
-            }
         }
     }
 
     private fun resetEyeTracking() {
         eyeWasClosed = false
         eyeClosedSince = 0L
+        filteredLeftEar = null
+        filteredRightEar = null
     }
 
     private fun detectVerticalSwipe(y: Float) {
@@ -449,9 +473,11 @@ class CameraGestureService : LifecycleService() {
         private const val MIN_FACE_MODEL_BYTES = 1_000_000L
         private const val FACE_MODEL_URL = "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task"
         private const val EYE_CLOSED_THRESHOLD = 0.19f
-        private const val EYE_INTENTIONAL_MIN_MS = 350L
-        private const val EYE_INTENTIONAL_MAX_MS = 900L
-        private const val EYE_GESTURE_COOLDOWN_MS = 1_200L
+        private const val EYE_OPEN_THRESHOLD = 0.24f
+        private const val EYE_EAR_SMOOTHING = 0.55f
+        private const val EYE_BLINK_MIN_MS = 60L
+        private const val EYE_BLINK_MAX_MS = 650L
+        private const val EYE_GESTURE_COOLDOWN_MS = 850L
         private const val MIN_MODEL_BYTES = 1_000_000L
         private const val MODEL_URL =
             "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task"
