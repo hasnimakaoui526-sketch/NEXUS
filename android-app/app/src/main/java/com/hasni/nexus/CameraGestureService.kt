@@ -133,7 +133,7 @@ class CameraGestureService : LifecycleService() {
             landmarker = HandLandmarker.createFromOptions(this, options)
             ContextCompat.getMainExecutor(this).execute { bindCamera() }
         } catch (error: Exception) {
-            updateNotification("تعذّر تشغيل محرك اليد: \${error.message ?: "خطأ غير معروف"}")
+            updateNotification("تعذّر تشغيل محرك اليد: " + (error.message ?: "خطأ غير معروف"))
             cameraReady = false
         }
     }
@@ -162,7 +162,7 @@ class CameraGestureService : LifecycleService() {
                     provider.bindToLifecycle(this, CameraSelector.DEFAULT_FRONT_CAMERA, analysis)
                     updateNotification("الكاميرا نشطة — حرّك يدك للأعلى أو للأسفل")
                 } catch (error: Exception) {
-                    updateNotification("تعذّر فتح الكاميرا: \${error.message ?: "تحقق من الإذن"}")
+                    updateNotification("تعذّر فتح الكاميرا: " + (error.message ?: "تحقق من الإذن"))
                     cameraReady = false
                 }
             }, ContextCompat.getMainExecutor(this))
