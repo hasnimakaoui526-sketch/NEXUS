@@ -2,7 +2,10 @@ package com.hasni.nexus
 
 import android.Manifest
 import android.app.Activity
+import android.content.BroadcastReceiver
+import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
@@ -21,12 +24,40 @@ import androidx.core.content.ContextCompat
 class MainActivity : Activity() {
     private lateinit var statusText: TextView
     private val permissionRequest = 401
+    private var receiverRegistered = false
+
+    private val statusReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            refreshStatus()
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.statusBarColor = Color.rgb(8, 8, 8)
         window.navigationBarColor = Color.rgb(8, 8, 8)
         buildScreen()
+    }
+
+    override fun onStart() {
+        super.onStart()
+        val filter = IntentFilter(CameraGestureService.ACTION_STATUS)
+        if (Build.VERSION.SDK_INT >= 33) {
+            registerReceiver(statusReceiver, filter, Context.RECEIVER_NOT_EXPORTED)
+        } else {
+            @Suppress("DEPRECATION")
+            registerReceiver(statusReceiver, filter)
+        }
+        receiverRegistered = true
+        refreshStatus()
+    }
+
+    override fun onStop() {
+        if (receiverRegistered) {
+            unregisterReceiver(statusReceiver)
+            receiverRegistered = false
+        }
+        super.onStop()
     }
 
     override fun onResume() {
@@ -73,7 +104,7 @@ class MainActivity : Activity() {
         val panel = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(18), dp(18), dp(18), dp(18))
-            this.background = rounded(panelColor, dp(18), Color.rgb(72, 57, 30))
+            background = rounded(panelColor, dp(18), Color.rgb(72, 57, 30))
         }
         root.addView(panel, matchWidth())
 
@@ -85,8 +116,9 @@ class MainActivity : Activity() {
         })
         statusText = TextView(this).apply {
             textSize = 14f
-            setTextColor(Color.rgb(210, 205, 190))
+            setTextColor(Color.rgb(230, 220, 195))
             setPadding(0, dp(12), 0, dp(12))
+            text = "جارٍ قراءة حالة النظام..."
         }
         panel.addView(statusText, matchWidth())
 
@@ -100,6 +132,9 @@ class MainActivity : Activity() {
 
         panel.addView(actionButton("إيقاف التحكم") {
             stopService(Intent(this, CameraGestureService::class.java))
+            getSharedPreferences(CameraGestureService.PREFS, MODE_PRIVATE).edit()
+                .putString(CameraGestureService.KEY_STATUS, "تم إيقاف التحكم")
+                .apply()
             refreshStatus()
         }, matchWidth().apply { topMargin = dp(10) })
 
@@ -114,13 +149,14 @@ class MainActivity : Activity() {
         val guide = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(16), dp(12), dp(16), dp(12))
-            this.background = rounded(panelColor, dp(16), Color.rgb(55, 46, 30))
+            background = rounded(panelColor, dp(16), Color.rgb(55, 46, 30))
         }
         listOf(
-            "ارفع يدك أمام الكاميرا الأمامية.",
-            "حرّك يدك للأعلى للانتقال إلى الفيديو التالي.",
-            "حرّك يدك للأسفل للعودة إلى الفيديو السابق.",
-            "تبقى الكاميرا عاملة بإشعار ظاهر أثناء التحكم."
+            "فعّل خدمة إمكانية الوصول مرة واحدة من الزر أعلاه.",
+            "اضغط تشغيل واسمح للكاميرا عند الطلب.",
+            "ضع يدك أمام الكاميرا الأمامية مع إضاءة جيدة.",
+            "حرّك راحة يدك بوضوح للأعلى أو للأسفل.",
+            "بعد ظهور حالة أن الكاميرا تعمل، انتقل إلى التطبيق الذي تريد التحكم فيه."
         ).forEachIndexed { index, line ->
             guide.addView(TextView(this).apply {
                 text = (index + 1).toString() + ".  " + line
@@ -132,7 +168,7 @@ class MainActivity : Activity() {
         root.addView(guide, matchWidth())
 
         root.addView(TextView(this).apply {
-            text = "ملاحظة: يجب تفعيل خدمة إمكانية الوصول يدوياً. يحتاج التعرف الأول إلى تنزيل نموذج اليد مرة واحدة عبر الإنترنت."
+            text = "مهم: تنزيل نموذج التعرّف يتم مرة واحدة عند أول تشغيل، ويحتاج إلى اتصال بالإنترنت. إذن الإشعارات ليس شرطاً لتشغيل الكاميرا."
             textSize = 12f
             setTextColor(Color.rgb(150, 145, 133))
             gravity = Gravity.CENTER
@@ -143,23 +179,26 @@ class MainActivity : Activity() {
     }
 
     private fun startControl() {
-        val missing = mutableListOf<String>()
-        if (checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
-            missing.add(Manifest.permission.CAMERA)
-        }
-        if (Build.VERSION.SDK_INT >= 33 &&
-            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
-            missing.add(Manifest.permission.POST_NOTIFICATIONS)
-        }
-        if (missing.isNotEmpty()) {
-            requestPermissions(missing.toTypedArray(), permissionRequest)
+        if (!GestureAccessibilityService.isEnabled(this)) {
+            statusText.text = "يجب تفعيل خدمة HASNI NEXUS في إعدادات إمكانية الوصول أولاً، ثم العودة والضغط على تشغيل."
+            startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
             return
         }
-        ContextCompat.startForegroundService(this, Intent(this, CameraGestureService::class.java))
-        if (!GestureAccessibilityService.isEnabled(this)) {
-            statusText.text = "فعّل صلاحية التحكم من الزر أعلاه حتى يستطيع الهاتف تنفيذ التمرير."
+
+        if (checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(arrayOf(Manifest.permission.CAMERA), permissionRequest)
+            return
         }
-        refreshStatus()
+
+        try {
+            ContextCompat.startForegroundService(this, Intent(this, CameraGestureService::class.java))
+            getSharedPreferences(CameraGestureService.PREFS, MODE_PRIVATE).edit()
+                .putString(CameraGestureService.KEY_STATUS, "يجري تشغيل الكاميرا ومحرك اليد...")
+                .apply()
+            refreshStatus()
+        } catch (error: Exception) {
+            statusText.text = "تعذّر بدء الخدمة: ${error.message ?: "خطأ في النظام"}"
+        }
     }
 
     @Deprecated("Deprecated in Android API; retained for broad device compatibility")
@@ -173,7 +212,7 @@ class MainActivity : Activity() {
             if (grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
                 startControl()
             } else {
-                statusText.text = "يلزم السماح بالكاميرا لتشغيل التحكم بالإشارات."
+                statusText.text = "لم تسمح للكاميرا. لا يمكن تتبّع اليد دون إذن الكاميرا."
             }
         }
     }
@@ -181,7 +220,10 @@ class MainActivity : Activity() {
     private fun refreshStatus() {
         if (!::statusText.isInitialized) return
         val accessibility = if (GestureAccessibilityService.isEnabled(this)) "مفعّلة" else "غير مفعّلة"
-        statusText.text = "صلاحية التحكم: $accessibility\nحالة الكاميرا: تبدأ عند الضغط على تشغيل."
+        val runtime = getSharedPreferences(CameraGestureService.PREFS, MODE_PRIVATE)
+            .getString(CameraGestureService.KEY_STATUS, "لم يبدأ محرك التعرّف بعد")
+            ?: "لم يبدأ محرك التعرّف بعد"
+        statusText.text = "صلاحية تنفيذ التمرير: $accessibility\nحالة محرك اليد: $runtime"
     }
 
     private fun actionButton(label: String, action: () -> Unit): Button =
